@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ ticket.title }} — HomeLab Helpdesk{% endblock %}
+{% block content %}
+
+<a href="/" class="inline-flex items-center gap-1 text-sm text-ink-500 hover:text-ink-800 transition-colors duration-150">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+    Back to tickets
+</a>
+
+{% if request.query_params.get('error') == 'closed' %}
+<div class="mt-4 flex items-start gap-2.5 bg-rose-50 border border-rose-200 text-rose-800 text-sm px-4 py-3 rounded-md">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mt-0.5"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+    <span>This ticket is <strong>closed</strong>. Check "Force reopen" below to move it back to an active status.</span>
+</div>
+{% endif %}
+
+<div class="flex items-start justify-between gap-4 mt-4 mb-6">
+    <div>
+        <div class="mb-1">{{ m.ticket_ref(ticket.ticket_number) }}</div>
+        <h1 class="text-xl font-semibold text-ink-900 tracking-tight">{{ ticket.title }}</h1>
+    </div>
+    {{ m.status_badge(ticket.status) }}
+</div>
+
+<div class="grid grid-cols-3 gap-6">
+    <div class="col-span-2 space-y-6">
+        <div class="bg-white border border-ink-200 rounded-lg p-5">
+            <h2 class="text-xs font-semibold text-ink-500 uppercase tracking-wide mb-2">Description</h2>
+            <p class="text-sm text-ink-800 whitespace-pre-wrap leading-relaxed">{{ ticket.description or "No description provided." }}</p>
+        </div>
+
+        <div class="bg-white border border-ink-200 rounded-lg p-5">
+            <h2 class="text-xs font-semibold text-ink-500 uppercase tracking-wide mb-3">Activity ({{ ticket.comments|length }})</h2>
+            <div class="space-y-0 mb-4 divide-y divide-ink-100">
+                {% for c in ticket.comments %}
+                <div class="py-2.5 first:pt-0">
+                    <div class="flex items-baseline gap-2 mb-0.5">
+                        <span class="text-sm font-medium text-ink-800">{{ c.author }}</span>
+                        <span class="text-xs text-ink-400 font-mono">{{ c.created_at.strftime("%Y-%m-%d %H:%M") }}</span>
+                    </div>
+                    <div class="text-sm text-ink-700">{{ c.body }}</div>
+                </div>
+                {% else %}
+                <p class="text-sm text-ink-400 py-1">No notes yet.</p>
+                {% endfor %}
+            </div>
+            <form method="post" action="/tickets/{{ ticket.id }}/comments" class="space-y-2 border-t border-ink-100 pt-4">
+                <div class="grid grid-cols-3 gap-2">
+                    <input required name="author" type="text" placeholder="Your name" class="col-span-1 border border-ink-300 rounded-md px-2.5 py-1.5 text-sm focus:border-accent-500 transition-colors">
+                    <input required name="body" type="text" placeholder="Add a note…" class="col-span-2 border border-ink-300 rounded-md px-2.5 py-1.5 text-sm focus:border-accent-500 transition-colors">
+                </div>
+                <button type="submit" class="bg-ink-900 text-white text-xs font-medium px-3 py-1.5 rounded-md hover:bg-ink-800 transition-colors duration-150">Add Note</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="space-y-6">
+        <div class="bg-white border border-ink-200 rounded-lg p-5 text-sm">
+            <h2 class="text-xs font-semibold text-ink-500 uppercase tracking-wide mb-3">Details</h2>
+            <dl class="space-y-2">
+                <div class="flex justify-between"><dt class="text-ink-400">Priority</dt><dd>{{ m.priority_badge(ticket.priority) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-ink-400">Category</dt><dd class="text-ink-800">{{ ticket.category.value.replace("_", " ") }}</dd></div>
+                <div class="flex justify-between"><dt class="text-ink-400">Requester</dt><dd class="text-ink-800">{{ ticket.requester_name }}</dd></div>
+                <div class="flex justify-between"><dt class="text-ink-400">Assignee</dt><dd class="text-ink-800">{{ ticket.assignee_name or "Unassigned" }}</dd></div>
+                <div class="flex justify-between"><dt class="text-ink-400">Created</dt><dd class="text-ink-600 font-mono text-xs">{{ ticket.created_at.strftime("%Y-%m-%d %H:%M") }}</dd></div>
+                <div class="flex justify-between"><dt class="text-ink-400">Updated</dt><dd class="text-ink-600 font-mono text-xs">{{ ticket.updated_at.strftime("%Y-%m-%d %H:%M") }}</dd></div>
+                <div class="flex justify-between"><dt class="text-ink-400">Resolved</dt><dd class="text-ink-600 font-mono text-xs">{{ ticket.resolved_at.strftime("%Y-%m-%d %H:%M") if ticket.resolved_at else "—" }}</dd></div>
+            </dl>
+        </div>
+
+        <div class="bg-white border border-ink-200 rounded-lg p-5">
+            <h2 class="text-xs font-semibold text-ink-500 uppercase tracking-wide mb-3">Update Ticket</h2>
+            <form method="post" action="/tickets/{{ ticket.id }}/update" class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-medium text-ink-500 mb-1">Status</label>
+                    <select name="status" class="w-full border border-ink-300 rounded-md px-2.5 py-1.5 focus:border-accent-500 transition-colors">
+                        {% for s in statuses %}
+                        <option value="{{ s.value }}" {% if s.value == ticket.status.value %}selected{% endif %}>{{ s.value.replace("_", " ") }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-ink-500 mb-1">Priority</label>
+                    <select name="priority" class="w-full border border-ink-300 rounded-md px-2.5 py-1.5 focus:border-accent-500 transition-colors">
+                        {% for p in priorities %}
+                        <option value="{{ p.value }}" {% if p.value == ticket.priority.value %}selected{% endif %}>{{ p.value }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-ink-500 mb-1">Assignee</label>
+                    <input name="assignee_name" type="text" value="{{ ticket.assignee_name or '' }}" class="w-full border border-ink-300 rounded-md px-2.5 py-1.5 focus:border-accent-500 transition-colors">
+                </div>
+                <label class="flex items-center gap-2 text-xs text-ink-500 pt-1">
+                    <input type="checkbox" name="force_reopen" value="true" class="rounded border-ink-300 text-accent-600 focus:ring-accent-500">
+                    Force reopen (required if ticket is closed)
+                </label>
+                <button type="submit" class="w-full bg-ink-900 text-white font-medium px-3 py-2 rounded-md hover:bg-ink-800 transition-colors duration-150">Save Changes</button>
+            </form>
+        </div>
+
+        <form method="post" action="/tickets/{{ ticket.id }}/delete" onsubmit="return confirm('Delete this ticket permanently?');">
+            <button type="submit" class="w-full bg-white text-rose-700 border border-rose-200 text-xs font-medium px-3 py-2 rounded-md hover:bg-rose-50 transition-colors duration-150">Delete Ticket</button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

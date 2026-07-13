@@ -1,0 +1,32 @@
+{# Shared presentation helpers, kept in one place so the ticket list and
+   detail views render statuses/priorities/references identically. #}
+
+{% macro ticket_ref(number) -%}
+<span class="font-mono text-xs text-ink-400 tracking-wide">#{{ "%04d"|format(number) }}</span>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+{%- if status.value == "open" -%}
+    {%- set dot, text, bg, border = "bg-sky-500", "text-sky-700", "bg-sky-50", "border-sky-200" -%}
+{%- elif status.value == "in_progress" -%}
+    {%- set dot, text, bg, border = "bg-amber-500", "text-amber-700", "bg-amber-50", "border-amber-200" -%}
+{%- elif status.value == "resolved" -%}
+    {%- set dot, text, bg, border = "bg-emerald-500", "text-emerald-700", "bg-emerald-50", "border-emerald-200" -%}
+{%- else -%}
+    {%- set dot, text, bg, border = "bg-ink-400", "text-ink-600", "bg-ink-100", "border-ink-200" -%}
+{%- endif -%}
+<span class="inline-flex items-center gap-1.5 rounded-md border {{ border }} {{ bg }} px-2 py-0.5 text-xs font-medium {{ text }}">
+    <span class="h-1.5 w-1.5 rounded-full {{ dot }}"></span>{{ status.value.replace("_", " ") }}
+</span>
+{%- endmacro %}
+
+{% macro priority_badge(priority) -%}
+{%- if priority.value == "high" -%}
+    {%- set text, border = "text-rose-700", "border-l-rose-400" -%}
+{%- elif priority.value == "medium" -%}
+    {%- set text, border = "text-amber-700", "border-l-amber-400" -%}
+{%- else -%}
+    {%- set text, border = "text-ink-500", "border-l-ink-300" -%}
+{%- endif -%}
+<span class="inline-flex items-center border-l-2 {{ border }} pl-1.5 text-xs font-medium {{ text }}">{{ priority.value }}</span>
+{%- endmacro %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}New Ticket — HomeLab Helpdesk{% endblock %}
+{% block content %}
+
+<h1 class="text-xl font-semibold text-ink-900 tracking-tight mb-5">New Ticket</h1>
+
+<form method="post" action="/new" class="bg-white border border-ink-200 rounded-lg p-6 max-w-xl space-y-4">
+    <div>
+        <label class="block text-sm font-medium text-ink-700 mb-1">Title <span class="text-rose-500">*</span></label>
+        <input required name="title" type="text" class="w-full border border-ink-300 rounded-md px-3 py-2 text-sm focus:border-accent-500 transition-colors" placeholder="e.g. Cannot connect to VPN from home">
+    </div>
+    <div>
+        <label class="block text-sm font-medium text-ink-700 mb-1">Description</label>
+        <textarea name="description" rows="4" class="w-full border border-ink-300 rounded-md px-3 py-2 text-sm focus:border-accent-500 transition-colors" placeholder="Steps to reproduce, error messages, etc."></textarea>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-medium text-ink-700 mb-1">Priority</label>
+            <select name="priority" class="w-full border border-ink-300 rounded-md px-3 py-2 text-sm focus:border-accent-500 transition-colors">
+                {% for p in priorities %}
+                <option value="{{ p.value }}" {% if p.value == "medium" %}selected{% endif %}>{{ p.value }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-ink-700 mb-1">Category</label>
+            <select name="category" class="w-full border border-ink-300 rounded-md px-3 py-2 text-sm focus:border-accent-500 transition-colors">
+                {% for c in categories %}
+                <option value="{{ c.value }}">{{ c.value.replace("_", " ") }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-medium text-ink-700 mb-1">Requester name <span class="text-rose-500">*</span></label>
+            <input required name="requester_name" type="text" class="w-full border border-ink-300 rounded-md px-3 py-2 text-sm focus:border-accent-500 transition-colors" placeholder="e.g. J. Martinez">
+        </div>
+        <div>
+            <label class="block text-sm font-medium text-ink-700 mb-1">Assignee (optional)</label>
+            <input name="assignee_name" type="text" class="w-full border border-ink-300 rounded-md px-3 py-2 text-sm focus:border-accent-500 transition-colors" placeholder="e.g. Tier 1 - A. Chen">
+        </div>
+    </div>
+    <div class="flex gap-3 pt-2">
+        <button type="submit" class="bg-ink-900 text-white text-sm font-medium px-4 py-2 rounded-md hover:bg-ink-800 transition-colors duration-150">Create Ticket</button>
+        <a href="/" class="text-sm text-ink-500 px-4 py-2 hover:text-ink-800 transition-colors duration-150">Cancel</a>
+    </div>
+</form>
+
+{% endblock %}

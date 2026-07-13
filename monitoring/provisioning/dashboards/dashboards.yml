@@ -1,0 +1,16 @@
+# Tells Grafana to auto-load any dashboard JSON files placed in this
+# directory on startup, so the helpdesk dashboard appears immediately
+# without any manual import step.
+
+apiVersion: 1
+
+providers:
+  - name: "HomeLab Helpdesk Dashboards"
+    orgId: 1
+    folder: ""
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards

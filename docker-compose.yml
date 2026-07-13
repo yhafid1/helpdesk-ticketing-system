@@ -1,0 +1,104 @@
+# HomeLab Helpdesk & IT Automation Toolkit - full stack.
+#
+# Services:
+#   backend     FastAPI ticketing app (JSON API + server-rendered HTML UI)
+#   nginx       Reverse proxy fronting everything on a single port (8080)
+#   prometheus  Scrapes backend /metrics
+#   grafana     Dashboards, pre-provisioned to show request rate + uptime
+#
+# Quick start:
+#   docker compose up --build
+#
+# Then visit:
+#   http://localhost:8080/            -> Helpdesk ticketing UI (via Nginx)
+#   http://localhost:8080/grafana/     -> Grafana dashboards (admin/admin)
+#   http://localhost:8080/prometheus/  -> Prometheus raw UI
+#
+# Or bypass Nginx and hit services directly during development:
+#   http://localhost:8000/            -> backend directly
+#   http://localhost:8000/docs        -> FastAPI Swagger UI
+#   http://localhost:9090/            -> Prometheus directly
+#   http://localhost:3000/            -> Grafana directly
+
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: helpdesk-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - helpdesk-data:/data
+    environment:
+      - DATABASE_URL=sqlite:////data/helpdesk.db
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - helpdesk-net
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: helpdesk-nginx
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend
+      - grafana
+      - prometheus
+    networks:
+      - helpdesk-net
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: helpdesk-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    depends_on:
+      - backend
+    networks:
+      - helpdesk-net
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: helpdesk-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_SERVER_ROOT_URL=%(protocol)s://%(domain)s:%(http_port)s/grafana/
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+    depends_on:
+      - prometheus
+    networks:
+      - helpdesk-net
+
+networks:
+  helpdesk-net:
+    driver: bridge
+
+volumes:
+  helpdesk-data:
+  prometheus-data:
+  grafana-data:
