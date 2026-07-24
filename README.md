@@ -1,6 +1,6 @@
 # HomeLab Helpdesk & IT Automation Toolkit
 
-A self-hosted IT helpdesk ticketing system paired with a library of tier-1/tier-2 automation scripts and a monitoring stack, built the way a small internal IT team would actually run one.
+A self-hosted IT helpdesk ticketing system paired with a library of tier-1/tier-2 automation scripts and a monitoring stack.
 
 ![Ticket queue](docs/homelab-01-ticket-list.png)
 
@@ -85,7 +85,7 @@ pytest -v
 
 27 tests cover CRUD, filtering, comments, and the full status lifecycle including the reopen-guard behavior.
 
-## What I'd add next
+## What I plan to add next
 
 - Real auth (currently anyone who can reach the app can edit any ticket)
 - Postgres + Alembic migrations instead of SQLite
